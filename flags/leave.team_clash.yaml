@@ -1,0 +1,10 @@
+# Feature flag for CH-1042: Show leave balance and team clashes on the leave form
+# Owner: Sam Ortega. Requested by Priya Nair.
+name: leave.team_clash
+owner: Sam Ortega
+default: off
+rollout:
+  - stage: pilot
+    who: "Dr Hannah Webb's team (17 staff)"
+  - stage: everyone
+    after: owner turns it on
