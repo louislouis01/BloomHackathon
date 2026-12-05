@@ -38,25 +38,6 @@ textarea{resize:vertical}
 @media (max-width:900px){.sh-wrap{grid-template-columns:minmax(0,1fr)}.sh-side{display:none}}
 @media (max-width:720px){.sh-nav a:not(.on){display:none}}
 @media (max-width:560px){.sh-wrap{padding:16px 12px}.sh-row{grid-template-columns:minmax(0,1fr)}.sh-user span:last-child{display:none}h1{font-size:21px}.sh-top{gap:12px;padding:0 14px}}
- 
-.sh-new{max-width:520px;margin:0 0 18px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;position:relative;background:#fbfcfc}
-.bal-head{margin:0 0 2px;font-weight:600}
-.bal-left{display:block;margin-bottom:10px;font-size:24px;font-weight:700;line-height:1.2;color:var(--teal-dark)}
-.bal-left.neg{color:var(--red)}
-.bal-bar{height:10px;border-radius:5px;background:#e3ecea;display:flex;overflow:hidden;margin-bottom:12px}
-.bal-bar i{display:block;height:100%}
-.bal-bar .bk{background:repeating-linear-gradient(135deg,#9fb3af 0 4px,#c4d2cf 4px 8px)}
-.bal-bar .rq{background:var(--teal)}
-.bal-bar .over{background:var(--red)}
-.bal-rows{display:grid;gap:4px;font-size:14px}
-.bal-rows div{display:flex;justify-content:space-between;gap:12px}
-.bal-rows span{color:var(--muted)}
-.bal-rows b{font-weight:600;white-space:nowrap}
-.bal-rows .total{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
-.bal-rows .total span{color:var(--ink);font-weight:600}
-.msg{margin:12px 0 0;padding:10px 12px;border-radius:6px;font-size:14px}
-.msg.warn{background:var(--amber-bg);color:var(--amber-ink)}
-.msg.stop{background:var(--red-bg);color:var(--red)}
 </style>
 </head>
 <body>
@@ -79,7 +60,6 @@ textarea{resize:vertical}
         <div class="sh-field"><label for="to">Last day</label><input id="to" value="18 Dec 2026" inputmode="text" autocomplete="off"></div>
       </div>
       <p class="sh-days" id="days"></p>
-      <section class="sh-new is-new bal" id="bal" aria-live="polite"></section>
       <div class="sh-actions"><button class="sh-btn" id="submit">Submit request</button><a class="sh-quiet" href="#">Cancel</a></div>
     </form>
   </main>
@@ -113,50 +93,15 @@ function workingDays(a, b) {
   return out;
 }
 
-
-const CFG = {"team":"manager","names":"count","threshold":0,"blockNegative":false,"includeBooked":false,"showHours":false,"loudWarning":false,"smallGroup":0};
-const BALANCE = {annual: 12.5, personal: 6, lsl: 0};
-const BOOKED = {annual: {days: 3, label: "6 to 8 Jan"}};
-const LEAVE_NAMES = {annual: "Annual leave", personal: "Personal leave", lsl: "Long service leave"};
-const num = n => String(Math.round(n * 10) / 10);
-const days = n => num(n) + (Math.abs(n) === 1 ? " day" : " days") + (CFG.showHours ? " (" + num(n * 7.6) + " h)" : "");
-
-function panels(wd) {
-  const type = $("type").value, n = wd.length, bal = $("bal"), submit = $("submit");
-
-  
-  const now = BALANCE[type], bk = CFG.includeBooked && BOOKED[type] ? BOOKED[type] : null;
-  const left = now - (bk ? bk.days : 0) - n;
-  const over = Math.max(-left, 0);
-  const span = now + over || 1;
-  let html = '<p class="bal-head">' + LEAVE_NAMES[type] + '</p><span class="bal-left' + (left < 0 ? " neg" : "") + '">' + days(left) + ' left</span>';
-  html += '<div class="bal-bar" aria-hidden="true">' + (bk ? '<i class="bk" style="width:' + (bk.days / span * 100) + '%"></i>' : "") +
-    '<i class="rq" style="width:' + (Math.min(n, Math.max(now - (bk ? bk.days : 0), 0)) / span * 100) + '%"></i>' +
-    (over ? '<i class="over" style="width:' + (over / span * 100) + '%"></i>' : "") + "</div>";
-  html += '<div class="bal-rows"><div><span>Available now</span><b>' + days(now) + "</b></div>";
-  if (bk) html += "<div><span>Already booked, " + bk.label + "</span><b>−" + days(bk.days) + "</b></div>";
-  html += "<div><span>This request</span><b>−" + days(n) + '</b></div><div class="total"><span>Left after this request</span><b>' + days(left) + "</b></div></div>";
-  if (left < 0 && CFG.blockNegative) {
-    html += '<p class="msg stop">You don\'t have enough ' + LEAVE_NAMES[type].toLowerCase() + " for these dates. Talk to your manager about other options.</p>";
-    submit.disabled = true;
-  } else if (left < 0) {
-    html += '<p class="msg warn">This takes you ' + days(-left) + " below zero. Your manager will need to approve it.</p>";
-  }
-  bal.innerHTML = html;
-  bal.hidden = false;
-}
-
 function render() {
   const a = readDate($("from").value), b = readDate($("to").value);
   if (!a || !b || b < a) {
     $("days").textContent = !a || !b ? "Write dates like 14 Dec 2026." : "The last day is before the first day.";
-    $("bal").hidden = true;
     return;
   }
   const wd = workingDays(a, b), n = wd.length;
   $("days").innerHTML = "<b>" + n + (n === 1 ? " working day" : " working days") + "</b> requested";
   $("submit").disabled = false;
-  panels(wd);
 }
 
 ["type", "from", "to"].forEach(id => $(id).addEventListener("input", render));
